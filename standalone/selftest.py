@@ -5,7 +5,7 @@ import os
 import sys
 import tempfile
 
-import fitz
+import pymupdf as fitz
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import rsa
