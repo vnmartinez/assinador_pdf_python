@@ -1,0 +1,5 @@
+__pycache__/
+desktop.ini
+*.pfx
+*.p12
+*_assinado*.pdf
