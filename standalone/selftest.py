@@ -13,7 +13,7 @@ from cryptography.hazmat.primitives.serialization import BestAvailableEncryption
 from cryptography.x509.oid import NameOID
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from assinador_pdf import SignError, sign_marks, verify  # noqa: E402
+from assinador_pdf import SignError, render_png, sign_marks, verify  # noqa: E402
 
 TMP = tempfile.mkdtemp(prefix="assinador_selftest_")
 PWD = "teste123"
@@ -48,18 +48,34 @@ def make_pdf(name, pages=2, rotation=0):
     return path
 
 
-def widget_rect_visivel(path):
-    """/Rect cru do primeiro widget de assinatura convertido à mão para coordenadas visíveis (origem no topo)."""
-    doc = fitz.open(path)
-    page = doc[0]
-    for xref in page.annot_xrefs():
-        raw = doc.xref_get_key(xref[0], "Rect")[1].strip("[]").split()
-        x0, y0, x1, y1 = map(float, raw)
-        mb = page.mediabox
-        r = fitz.Rect(x0 - mb.x0, mb.y1 - y1, x1 - mb.x0, mb.y1 - y0) * page.rotation_matrix
-        doc.close()
-        return tuple(r.normalize())
-    raise AssertionError("nenhum widget")
+def make_blank_pdf(name, mediabox, cropbox, rotation):
+    """Página vazia com MediaBox/CropBox/Rotate gravados direto no dicionário."""
+    doc = fitz.open()
+    p = doc.new_page()
+    doc.xref_set_key(p.xref, "MediaBox", "[%s]" % " ".join(map(str, mediabox)))
+    if cropbox:
+        doc.xref_set_key(p.xref, "CropBox", "[%s]" % " ".join(map(str, cropbox)))
+    doc.xref_set_key(p.xref, "Rotate", str(rotation))
+    path = os.path.join(TMP, name)
+    doc.save(path)
+    doc.close()
+    return path
+
+
+def stamp_bbox_visivel(path):
+    """Verdade pelo desenho: renderiza a 72 dpi (1 px = 1 pt visível) e acha a caixa dos pixels escuros."""
+    with fitz.open(path) as doc:
+        pix = doc[0].get_pixmap(dpi=72, alpha=False)
+    w, h, n, s = pix.width, pix.height, pix.n, pix.samples
+    xs, ys = [], []
+    for y in range(h):
+        row = y * pix.stride
+        for x in range(w):
+            if s[row + x * n] < 128:
+                xs.append(x)
+                ys.append(y)
+    assert xs, "carimbo não aparece na página"
+    return min(xs), min(ys), max(xs) + 1, max(ys) + 1
 
 
 PFX = make_pfx()
@@ -96,15 +112,30 @@ def test_pdf_ja_assinado():
 
 
 def test_pagina_rotacionada():
-    rot_pdf = make_pdf("rot.pdf", pages=1, rotation=90)
-    rot_out = os.path.join(TMP, "rot_assinado.pdf")
-    sign_marks(rot_pdf, rot_out, [{"page": 1, "rect": [20, 20, 220, 80]}], PFX, PWD)
-    r = widget_rect_visivel(rot_out)
-    assert all(abs(a - b) <= 1 for a, b in zip(r, (20, 20, 220, 80))), r
+    """Todas as rotações, com MediaBox na origem e deslocado, com e sem CropBox: o carimbo aparece onde foi marcado."""
+    mark = (20, 30, 220, 90)
+    casos = [([0, 0, 595, 842], None), ([100, 200, 695, 1042], None),
+             ([100, 200, 695, 1042], [150, 260, 600, 900])]
+    for mb, cb in casos:
+        for rot in (0, 90, 180, 270):
+            src = make_blank_pdf("rot%d.pdf" % rot, mb, cb, rot)
+            out = os.path.join(TMP, "rot%d_assinado.pdf" % rot)
+            sign_marks(src, out, [{"page": 1, "rect": list(mark)}], PFX, PWD)
+            r = stamp_bbox_visivel(out)
+            assert all(abs(a - b) <= 2 for a, b in zip(r, mark)), (mb, cb, rot, r)
+
+
+def test_render_dpi_fracionario():
+    """A imagem tem o tamanho que a interface assume (dpi não arredondado), senão a marca desloca."""
+    png = render_png(PDF, 1, 87.4)
+    pix = fitz.Pixmap(png)
+    assert abs(pix.width - 595 * 87.4 / 72) <= 1, pix.width
+    assert abs(pix.height - 842 * 87.4 / 72) <= 1, pix.height
 
 
 if __name__ == "__main__":
-    tests = [test_duas_marcas, test_senha_errada, test_pdf_ja_assinado, test_pagina_rotacionada]
+    tests = [test_duas_marcas, test_senha_errada, test_pdf_ja_assinado, test_pagina_rotacionada,
+             test_render_dpi_fracionario]
     for t in tests:
         t()
         print("ok", t.__name__)

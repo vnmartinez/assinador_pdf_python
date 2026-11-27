@@ -55,7 +55,8 @@ def page_size_pt(path, page):
 
 def render_png(path, page, dpi):
     with fitz.open(path) as doc:
-        return doc[page - 1].get_pixmap(dpi=int(round(dpi))).tobytes("png")
+        z = dpi / 72.0  # sem arredondar o dpi: a interface usa a mesma escala para posicionar as marcas
+        return doc[page - 1].get_pixmap(matrix=fitz.Matrix(z, z)).tobytes("png")
 
 
 def _pdf_boxes(path, marks):
@@ -64,8 +65,12 @@ def _pdf_boxes(path, marks):
     with fitz.open(path) as doc:
         for m in marks:
             p = doc[m["page"] - 1]
-            r = (fitz.Rect(m["rect"]) * p.derotation_matrix * ~p.transformation_matrix).normalize()
-            out.append((m["page"] - 1, (r.x0, r.y0, r.x1, r.y1)))
+            # transformation_matrix perde o deslocamento quando ha /Rotate; converte a mao.
+            # PyMuPDF: cropbox.x em espaco PDF, cropbox.y medido a partir do topo do MediaBox (pinado em requirements).
+            c = (fitz.Rect(m["rect"]) * p.derotation_matrix).normalize()  # sem rotacao, relativo ao CropBox, y para baixo
+            cb, top = p.cropbox, p.mediabox.y1
+            box = (c.x0 + cb.x0, top - (c.y1 + cb.y0), c.x1 + cb.x0, top - (c.y0 + cb.y0))
+            out.append((m["page"] - 1, box))
     return out
 
 
