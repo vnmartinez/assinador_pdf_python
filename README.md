@@ -8,4 +8,4 @@ Usa o PdfCraft instalado (`pdfcraft-cli mcp`). Aceita certificado do repositóri
 
 ## [standalone/](standalone/README.md)
 
-`AssinadorPDF.exe`, um arquivo só: não precisa de Python nem de PdfCraft. Aceita só certificado `.pfx`/`.p12`.
+`AssinadorPDF.exe`, um arquivo só: não precisa de Python nem de PdfCraft. Aceita só certificado `.pfx`/`.p12`. **Download:** [Releases](https://github.com/vnmartinez/assinador_pdf_python/releases/latest).

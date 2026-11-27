@@ -7,6 +7,10 @@ Abre um PDF, deixa marcar com o mouse um ou mais locais (em qualquer página) e 
 - O original não é alterado: o resultado sai como `<nome>_assinado.pdf`.
 - A conferência depois de assinar checa se cada assinatura está íntegra e se a criptografia bate. Ela **não** confere a cadeia ICP-Brasil, que não vem no exe.
 
+## Download
+
+Baixe o `AssinadorPDF.exe` na página de [Releases](https://github.com/vnmartinez/assinador_pdf_python/releases/latest).
+
 ## Uso
 
 Dê dois cliques em `AssinadorPDF.exe` ou arraste um PDF sobre ele.
