@@ -1,25 +1,11 @@
-# Assinador PDF (PdfCraft)
+# Assinador PDF (Python)
 
-Abre um PDF, deixa marcar com o mouse um ou mais locais (em qualquer página) e aplica uma assinatura digital visível em cada um, usando o servidor MCP do PdfCraft (`pdfcraft-cli mcp`).
+Dois apps que abrem um PDF, deixam marcar com o mouse um ou mais locais e aplicam uma assinatura digital visível (PAdES) em cada um. O original não é alterado: sai `<nome>_assinado.pdf`.
 
-- Certificado do repositório do Windows (A1 ou token A3) ou arquivo `.pfx`/`.p12`.
-- A senha do `.pfx` fica só na memória até fechar o programa; nunca é gravada em disco.
-- O original não é alterado: o resultado sai como `<nome>_assinado.pdf`.
+## [pdfcraft/](pdfcraft/README.md)
 
-## Requisitos
+Usa o PdfCraft instalado (`pdfcraft-cli mcp`). Aceita certificado do repositório do Windows (A1 ou token A3) e `.pfx`/`.p12`. Precisa de Python 3 e do PdfCraft.
 
-- Windows
-- Python 3 com tkinter (padrão do instalador do python.org)
-- PdfCraft instalado (traz o `pdfcraft-cli.exe`)
+## [standalone/](standalone/README.md)
 
-Só biblioteca padrão; nada para instalar com pip.
-
-## Uso
-
-Dê dois cliques em `Assinar PDF.bat` ou arraste um PDF sobre ele. O `.bat` confere se o PdfCraft está instalado antes de abrir.
-
-1. Escolha o certificado (ou "Escolher .pfx..." e digite a senha).
-2. Arraste na página para marcar cada local; clique direito num retângulo remove.
-3. Clique em **ASSINAR**.
-
-As preferências ficam em `%APPDATA%\AssinadorPdfCraft\config.json`.
+`AssinadorPDF.exe`, um arquivo só: não precisa de Python nem de PdfCraft. Aceita só certificado `.pfx`/`.p12`.

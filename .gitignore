@@ -3,3 +3,8 @@ desktop.ini
 *.pfx
 *.p12
 *_assinado*.pdf
+standalone/build/
+standalone/dist/
+standalone/.venv/
+*.spec
+.superpowers/
